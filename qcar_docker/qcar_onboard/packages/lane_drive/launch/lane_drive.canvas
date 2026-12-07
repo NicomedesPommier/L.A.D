@@ -1,0 +1,330 @@
+{
+  "nodes": [
+    {
+      "id": "launchExecutable-1794000000100-lane_drive100",
+      "type": "launchExecutable",
+      "position": {
+        "x": -900,
+        "y": -600
+      },
+      "data": {
+        "package": "lane_drive",
+        "executable": "qcar_odometry",
+        "nodeName": "",
+        "namespace": "",
+        "params": [],
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/launch/lane_drive.canvas"
+      }
+    },
+    {
+      "id": "launchExecutable-1794000000101-lane_drive101",
+      "type": "launchExecutable",
+      "position": {
+        "x": -900,
+        "y": -340
+      },
+      "data": {
+        "package": "lane_drive",
+        "executable": "surround_bev",
+        "nodeName": "",
+        "namespace": "",
+        "params": [],
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/launch/lane_drive.canvas"
+      }
+    },
+    {
+      "id": "launchExecutable-1794000000102-lane_drive102",
+      "type": "launchExecutable",
+      "position": {
+        "x": -900,
+        "y": -80
+      },
+      "data": {
+        "package": "lane_drive",
+        "executable": "bev_lane",
+        "nodeName": "",
+        "namespace": "",
+        "params": [],
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/launch/lane_drive.canvas"
+      }
+    },
+    {
+      "id": "launchExecutable-1794000000103-lane_drive103",
+      "type": "launchExecutable",
+      "position": {
+        "x": -900,
+        "y": 180
+      },
+      "data": {
+        "package": "lane_drive",
+        "executable": "lane_localizer",
+        "nodeName": "",
+        "namespace": "",
+        "params": [],
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/launch/lane_drive.canvas"
+      }
+    },
+    {
+      "id": "launchExecutable-1794000000104-lane_drive104",
+      "type": "launchExecutable",
+      "position": {
+        "x": -900,
+        "y": 440
+      },
+      "data": {
+        "package": "lane_drive",
+        "executable": "map_server",
+        "nodeName": "",
+        "namespace": "",
+        "params": [],
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/launch/lane_drive.canvas"
+      }
+    },
+    {
+      "id": "launchExecutable-1794000000105-lane_drive105",
+      "type": "launchExecutable",
+      "position": {
+        "x": -900,
+        "y": 700
+      },
+      "data": {
+        "package": "lane_drive",
+        "executable": "route_tracker",
+        "nodeName": "",
+        "namespace": "",
+        "params": [],
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/launch/lane_drive.canvas"
+      }
+    },
+    {
+      "id": "launchExecutable-1794000000106-lane_drive106",
+      "type": "launchExecutable",
+      "position": {
+        "x": -900,
+        "y": 960
+      },
+      "data": {
+        "package": "lane_drive",
+        "executable": "steering",
+        "nodeName": "",
+        "namespace": "",
+        "params": [],
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/launch/lane_drive.canvas"
+      }
+    },
+    {
+      "id": "launchExecutable-1794000000107-lane_drive107",
+      "type": "launchExecutable",
+      "position": {
+        "x": -900,
+        "y": 1220
+      },
+      "data": {
+        "package": "lane_drive",
+        "executable": "speed_reference",
+        "nodeName": "",
+        "namespace": "",
+        "params": [],
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/launch/lane_drive.canvas"
+      }
+    },
+    {
+      "id": "launchExecutable-1794000000108-lane_drive108",
+      "type": "launchExecutable",
+      "position": {
+        "x": -900,
+        "y": 1480
+      },
+      "data": {
+        "package": "lane_drive",
+        "executable": "speed_controller",
+        "nodeName": "",
+        "namespace": "",
+        "params": [],
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/launch/lane_drive.canvas"
+      }
+    },
+    {
+      "id": "launchExecutable-1794000000109-lane_drive109",
+      "type": "launchExecutable",
+      "position": {
+        "x": -900,
+        "y": 1740
+      },
+      "data": {
+        "package": "lane_drive",
+        "executable": "vehicle_interface",
+        "nodeName": "",
+        "namespace": "",
+        "params": [],
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/launch/lane_drive.canvas"
+      }
+    },
+    {
+      "id": "launchExecutable-1795600000002-od2",
+      "type": "launchExecutable",
+      "position": {
+        "x": -900,
+        "y": 2000
+      },
+      "data": {
+        "package": "lane_drive",
+        "executable": "obstacle_detector",
+        "nodeName": "",
+        "namespace": "",
+        "params": [],
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/launch/lane_drive.canvas"
+      }
+    },
+    {
+      "id": "launchFile-1794000000200-lane_drive200",
+      "type": "launchFile",
+      "position": {
+        "x": 500,
+        "y": 0
+      },
+      "data": {
+        "fileName": "lane_drive",
+        "visibleInputs": 11,
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/launch/lane_drive.canvas"
+      }
+    },
+    {
+      "id": "toCode-1794000000201-lane_drive201",
+      "type": "toCode",
+      "position": {
+        "x": 1000,
+        "y": 0
+      },
+      "data": {
+        "inCount": 1,
+        "preview": "# =============================================================================\n# Launch file: lane_drive.launch.py\n# Generated from visual blocks — edit freely.\n# =============================================================================\n\nfrom launch import LaunchDescription\nfrom launch_ros.actions import Node\n\n\ndef generate_launch_description():\n    return LaunchDescription([\n        Node(\n            package='lane_drive',\n            executable='qcar_odometry',\n        ),\n        Node(\n            package='lane_drive',\n            executable='surround_bev',\n        ),\n        Node(\n            package='lane_drive',\n            executable='bev_lane',\n        ),\n        Node(\n            package='lane_drive',\n            executable='lane_localizer',\n        ),\n        Node(\n            package='lane_drive',\n            executable='map_server',\n        ),\n        Node(\n            package='lane_drive',\n            executable='route_tracker',\n        ),\n        Node(\n            package='lane_drive',\n            executable='steering',\n        ),\n        Node(\n            package='lane_drive',\n            executable='speed_reference',\n        ),\n        Node(\n            package='lane_drive',\n            executable='speed_controller',\n        ),\n        Node(\n            package='lane_drive',\n            executable='vehicle_interface',\n        ),\n        Node(\n            package='lane_drive',\n            executable='obstacle_detector',\n        ),\n    ])",
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/launch/lane_drive.canvas"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "launchExecutable-1794000000100-lane_drive100",
+      "sourceHandle": "out",
+      "target": "launchFile-1794000000200-lane_drive200",
+      "targetHandle": "node0",
+      "type": "smoothstep",
+      "id": "xy-edge__launchExecutable-1794000000100-lane_drive100out-launchFile-1794000000200-lane_drive200node0"
+    },
+    {
+      "source": "launchExecutable-1794000000101-lane_drive101",
+      "sourceHandle": "out",
+      "target": "launchFile-1794000000200-lane_drive200",
+      "targetHandle": "node1",
+      "type": "smoothstep",
+      "id": "xy-edge__launchExecutable-1794000000101-lane_drive101out-launchFile-1794000000200-lane_drive200node1"
+    },
+    {
+      "source": "launchExecutable-1794000000102-lane_drive102",
+      "sourceHandle": "out",
+      "target": "launchFile-1794000000200-lane_drive200",
+      "targetHandle": "node2",
+      "type": "smoothstep",
+      "id": "xy-edge__launchExecutable-1794000000102-lane_drive102out-launchFile-1794000000200-lane_drive200node2"
+    },
+    {
+      "source": "launchExecutable-1794000000103-lane_drive103",
+      "sourceHandle": "out",
+      "target": "launchFile-1794000000200-lane_drive200",
+      "targetHandle": "node3",
+      "type": "smoothstep",
+      "id": "xy-edge__launchExecutable-1794000000103-lane_drive103out-launchFile-1794000000200-lane_drive200node3"
+    },
+    {
+      "source": "launchExecutable-1794000000104-lane_drive104",
+      "sourceHandle": "out",
+      "target": "launchFile-1794000000200-lane_drive200",
+      "targetHandle": "node4",
+      "type": "smoothstep",
+      "id": "xy-edge__launchExecutable-1794000000104-lane_drive104out-launchFile-1794000000200-lane_drive200node4"
+    },
+    {
+      "source": "launchExecutable-1794000000105-lane_drive105",
+      "sourceHandle": "out",
+      "target": "launchFile-1794000000200-lane_drive200",
+      "targetHandle": "node5",
+      "type": "smoothstep",
+      "id": "xy-edge__launchExecutable-1794000000105-lane_drive105out-launchFile-1794000000200-lane_drive200node5"
+    },
+    {
+      "source": "launchExecutable-1794000000106-lane_drive106",
+      "sourceHandle": "out",
+      "target": "launchFile-1794000000200-lane_drive200",
+      "targetHandle": "node6",
+      "type": "smoothstep",
+      "id": "xy-edge__launchExecutable-1794000000106-lane_drive106out-launchFile-1794000000200-lane_drive200node6"
+    },
+    {
+      "source": "launchExecutable-1794000000107-lane_drive107",
+      "sourceHandle": "out",
+      "target": "launchFile-1794000000200-lane_drive200",
+      "targetHandle": "node7",
+      "type": "smoothstep",
+      "id": "xy-edge__launchExecutable-1794000000107-lane_drive107out-launchFile-1794000000200-lane_drive200node7"
+    },
+    {
+      "source": "launchExecutable-1794000000108-lane_drive108",
+      "sourceHandle": "out",
+      "target": "launchFile-1794000000200-lane_drive200",
+      "targetHandle": "node8",
+      "type": "smoothstep",
+      "id": "xy-edge__launchExecutable-1794000000108-lane_drive108out-launchFile-1794000000200-lane_drive200node8"
+    },
+    {
+      "source": "launchExecutable-1794000000109-lane_drive109",
+      "sourceHandle": "out",
+      "target": "launchFile-1794000000200-lane_drive200",
+      "targetHandle": "node9",
+      "type": "smoothstep",
+      "id": "xy-edge__launchExecutable-1794000000109-lane_drive109out-launchFile-1794000000200-lane_drive200node9"
+    },
+    {
+      "source": "launchFile-1794000000200-lane_drive200",
+      "sourceHandle": "out",
+      "target": "toCode-1794000000201-lane_drive201",
+      "targetHandle": "in",
+      "type": "smoothstep",
+      "id": "xy-edge__launchFile-1794000000200-lane_drive200out-toCode-1794000000201-lane_drive201in"
+    },
+    {
+      "source": "launchExecutable-1795600000002-od2",
+      "sourceHandle": "out",
+      "target": "launchFile-1794000000200-lane_drive200",
+      "targetHandle": "node10",
+      "type": "smoothstep",
+      "id": "xy-edge__launchExecutable-1795600000002-od2out-launchFile-1794000000200-lane_drive200node10"
+    }
+  ]
+}

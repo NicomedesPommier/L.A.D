@@ -1,0 +1,53 @@
+{
+  "nodes": [
+    {
+      "id": "speedController-1794000000016-lane_drive16",
+      "type": "speedController",
+      "position": {
+        "x": 200,
+        "y": 160
+      },
+      "data": {
+        "inputType": "speedController",
+        "nodeName": "speed_controller",
+        "odomTopic": "/odom_est",
+        "algorithm": "pid",
+        "kp": 0.4,
+        "ki": 0.3,
+        "kd": 0,
+        "vMax": 0.5,
+        "maxAccel": 0.8,
+        "maxDecel": 1.5,
+        "capAtRef": true,
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive/speed_controller.canvas"
+      }
+    },
+    {
+      "id": "toCode-1794000000017-lane_drive17",
+      "type": "toCode",
+      "position": {
+        "x": 900,
+        "y": 240
+      },
+      "data": {
+        "inCount": 1,
+        "preview": "#!/usr/bin/env python3\n# =============================================================================\n# 🧩 This file was generated from visual blocks!\n# You can edit it as text, but re-opening it will show the block editor.\n# =============================================================================\n#\n# Speed Controller — /speed_ref + /odom_est → /speed_cmd (m/s)\n# algorithm (live): pid   ·   options: open_loop | pid\n# =============================================================================\n\nimport math\nimport time\n\nimport rclpy\nfrom rclpy.executors import ExternalShutdownException\nfrom rclpy.node import Node\nfrom rcl_interfaces.msg import SetParametersResult\nfrom nav_msgs.msg import Odometry\nfrom std_msgs.msg import Float32\n\n\ndef live_choice(*options):\n    \"\"\"Converter for string parameters that only accept a fixed set of values.\"\"\"\n    def conv(v):\n        if str(v) not in options:\n            raise ValueError(f\"must be one of {', '.join(options)}\")\n        return str(v)\n    return conv\n\n\ndef live_params(node, bindings):\n    \"\"\"Make `ros2 param set` (and the Params widget) retune a running node.\n\n    bindings: {param_name: (target, converter)} — the new value goes through\n    converter and is then written to the node attribute named by target (or\n    passed to target when it is a callable). Unlisted parameters are only read\n    at startup, so changing them is refused with a reason instead of silently\n    having no effect.\n    \"\"\"\n    def on_set(params):\n        staged = []\n        for p in params:\n            if p.name in bindings:\n                target, conv = bindings[p.name]\n                try:\n                    staged.append((p.name, target, conv(p.value)))\n                except (TypeError, ValueError) as e:\n                    return SetParametersResult(successful=False, reason=f'{p.name}: {e}')\n            elif p.name != 'use_sim_time' and not p.name.startswith('qos_overrides.'):\n                return SetParametersResult(\n                    successful=False,\n                    reason=f\"'{p.name}' is only read at startup - restart the node to apply it\")\n        for name, target, value in staged:\n            if callable(target):\n                target(value)\n            else:\n                setattr(node, target, value)\n            node.get_logger().info(f'[live param] {name} = {value}')\n        return SetParametersResult(successful=True)\n    return on_set\n\n\nclass SpeedController(Node):\n    def __init__(self):\n        super().__init__('speed_controller')\n\n        self.declare_parameter('algorithm',  'pid')\n        self.declare_parameter('ref_topic',  '/speed_ref')\n        self.declare_parameter('odom_topic', '/odom_est')\n        self.declare_parameter('cmd_topic',  '/speed_cmd')\n        self.declare_parameter('kp',         0.4)\n        self.declare_parameter('ki',         0.3)\n        self.declare_parameter('kd',         0.0)\n        self.declare_parameter('v_min',      0.0)       # m/s\n        self.declare_parameter('v_max',      0.5)       # m/s\n        self.declare_parameter('max_accel',  0.8)   # m/s² (0 = no limit)\n        self.declare_parameter('max_decel',  1.5)   # m/s² (0 = no limit)\n        self.declare_parameter('rate_hz',    20.0)\n        self.declare_parameter('cap_at_ref', True)   # governor\n        self.declare_parameter('allow_reverse', True)\n\n        gp = lambda n: self.get_parameter(n).value\n        self._algo = str(gp('algorithm'))\n        self._kp, self._ki, self._kd = float(gp('kp')), float(gp('ki')), float(gp('kd'))\n        self._v_min, self._v_max = float(gp('v_min')), float(gp('v_max'))\n        self._acc, self._dec = float(gp('max_accel')), float(gp('max_decel'))\n        self._cap = bool(gp('cap_at_ref'))\n        self._reverse = bool(gp('allow_reverse'))\n\n        self._ref, self._v = 0.0, 0.0\n        self._last_pose = None\n        self._ei, self._e_prev, self._cmd = 0.0, None, 0.0\n        self._clipped = False            # last output was slew/limit-clipped → freeze ∫e\n        self._last_ref = None\n        self._t_prev = time.monotonic()\n        self.create_subscription(Float32, gp('ref_topic'), lambda m: setattr(self, '_ref', float(m.data)), 10)\n        self.create_subscription(Odometry, gp('odom_topic'), self._odom_cb, 10)\n        self._pub = self.create_publisher(Float32, gp('cmd_topic'), 10)\n        self.create_timer(1.0 / max(1.0, float(gp('rate_hz'))), self._tick)\n\n        # Live tuning: `ros2 param set` / the Params widget update these in place.\n        self.add_on_set_parameters_callback(live_params(self, {\n            'algorithm': (lambda v: self._switch(v), live_choice('open_loop', 'pid')),\n            'kp': ('_kp', float),\n            'ki': ('_ki', float),\n            'kd': ('_kd', float),\n            'v_min': ('_v_min', float),\n            'v_max': ('_v_max', float),\n            'max_accel': ('_acc', float),\n            'max_decel': ('_dec', float),\n            'cap_at_ref': ('_cap', bool),\n            'allow_reverse': ('_reverse', bool),\n        }))\n        self.get_logger().info(f'Speed control: {self._algo}')\n\n    def _switch(self, algo):\n        self._algo = algo\n        self._ei, self._e_prev = 0.0, None\n        self.get_logger().info(f'Speed algorithm → {algo}')\n\n    def _odom_cb(self, msg):\n        # The browser sim publishes /odom with zero twist → speed from pose differences.\n        p, q = msg.pose.pose.position, msg.pose.pose.orientation\n        yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))\n        now = time.monotonic()\n        if self._last_pose is not None:\n            x0, y0, t0 = self._last_pose\n            dt = now - t0\n            if dt > 1e-3:\n                v = ((p.x - x0) * math.cos(yaw) + (p.y - y0) * math.sin(yaw)) / dt\n                self._v = 0.7 * self._v + 0.3 * v\n        self._last_pose = (p.x, p.y, now)\n\n    def open_loop(self, ref, dt):\n        return ref\n\n    def pid(self, ref, dt):\n        if self._last_ref is not None and ref * self._last_ref < 0:\n            self._ei, self._e_prev = 0.0, None        # direction flipped: start fresh\n        self._last_ref = ref\n        e = ref - self._v\n        if abs(ref) <= 1e-3 and abs(self._v) < 0.02:\n            self._ei = 0.0                       # parked: don't wind up\n        if not self._clipped:\n            self._ei = max(-1.0, min(1.0, self._ei + e * dt))\n        de = 0.0 if self._e_prev is None else (e - self._e_prev) / dt\n        self._e_prev = e\n        return ref + self._kp * e + self._ki * self._ei + self._kd * de\n\n    def _tick(self):\n        now = time.monotonic()\n        dt = max(1e-3, now - self._t_prev)\n        self._t_prev = now\n        raw = getattr(self, self._algo)(self._ref, dt)\n        lo = -self._v_max if self._reverse else self._v_min\n        target = max(lo, min(self._v_max, raw))\n        # The command never points the OTHER way from the reference (a PID\n        # braking from forward motion must not command reverse), and a zero\n        # reference means stop. Governor: never beyond the reference either.\n        if self._ref > 0:\n            target = max(0.0, target)\n            if self._cap:\n                target = min(target, self._ref)\n        elif self._ref < 0:\n            target = min(0.0, target)\n            if self._cap:\n                target = max(target, self._ref)\n        else:\n            target = 0.0\n        # Slew limit — what a real drivetrain can do.\n        if self._acc > 0 and target > self._cmd:\n            target = min(target, self._cmd + self._acc * dt)\n        if self._dec > 0 and target < self._cmd:\n            target = max(target, self._cmd - self._dec * dt)\n        self._clipped = abs(target - raw) > 1e-6\n        self._cmd = target\n        self._pub.publish(Float32(data=float(target)))\n\n\ndef main(args=None):\n    rclpy.init(args=args)\n    node = SpeedController()\n    try:\n        rclpy.spin(node)\n    except (KeyboardInterrupt, ExternalShutdownException):   # Ctrl+C or SIGTERM (launch / docker stop)\n        pass\n    except Exception:\n        if rclpy.ok():\n            raise   # a real error while driving — show it\n        # else: SIGTERM raced the executor during shutdown; nothing to report\n    finally:\n        node.destroy_node()\n        if rclpy.ok():\n            rclpy.shutdown()\n\n\nif __name__ == '__main__':\n    main()\n",
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive/speed_controller.canvas"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "speedController-1794000000016-lane_drive16",
+      "sourceHandle": "out",
+      "target": "toCode-1794000000017-lane_drive17",
+      "targetHandle": "in",
+      "type": "smoothstep",
+      "id": "xy-edge__speedController-1794000000016-lane_drive16out-toCode-1794000000017-lane_drive17in"
+    }
+  ]
+}

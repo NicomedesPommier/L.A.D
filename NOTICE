@@ -1,0 +1,23 @@
+L.A.D - Learn Autonomous Driving
+Copyright 2025-2026 Nicomedes Pommier
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party material
+--------------------
+
+QCar model. The URDF, meshes and ROS package under qcar_docker/qcar describe the
+Quanser QCar / QCar 2 and derive from material published by Quanser
+(https://www.quanser.com). "Quanser" and "QCar" are trademarks of Quanser
+Consulting Inc. Quanser's software libraries are not included in this
+repository.
+
+SDCS city map. qcar_docker/maps/sdcs_city.osm is a Lanelet2 map generated from
+the road layout of Quanser's Self-Driving Car Studio floor mat.
+
+Software fetched when the ROS 2 image is built (not included here), each under
+its own license: ROS 2 Humble (osrf/ros:humble-desktop), rosbridge_suite, Nav2,
+Lanelet2, web_video_server, tf2_web_republisher_py.
+
+Frontend and backend dependencies are listed in AVEDU/avedu/package.json and
+LAD/lad/requirements.txt, each under its own license.

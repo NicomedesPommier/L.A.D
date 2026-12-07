@@ -1,0 +1,10 @@
+# Lanelet2 map metadata — read by the LAD map server.
+osm: sdcs_city.osm
+projector: local_cartesian
+origin: {lat: 0.0, lon: 0.0}
+frame_id: map             # == odom == sim world: x = sim_x, y = -sim_z
+traffic: right_hand
+lane_width: 0.2657
+source: Quanser SDCSRoadMap (hal/products/mats.py), useSmallMap=False
+scale: 0.983902             # real mat / Quanser print (LAD mat: 6.080 / 6.130 m long sides)
+floor: sdcs_cityscape.png (AVEDU config/sdcsMat.js, 4.805 x 6.105 m, centred on origin)

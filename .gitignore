@@ -1,0 +1,51 @@
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Environment files (keep the templates)
+**/.env
+**/.env.*
+!**/.env.example
+
+# Per-deployment network config (created by the installer / start scripts)
+config/ip_config.json
+
+# Secrets
+*.pem
+*.key
+id_rsa*
+secrets.local.*
+
+# Python
+**/__pycache__/
+**/*.pyc
+**/.venv/
+**/venv/
+
+# Node
+**/node_modules/
+**/coverage/
+AVEDU/avedu/build/
+
+# ROS 2 / colcon
+**/build/
+**/install/
+**/log/
+.colcon/
+
+# Databases, logs, uploads
+*.sqlite3
+*.sqlite3-journal
+*.log
+LAD/lad/static/images/
+LAD/lad/static_collected/
+
+# Videos and recordings: only the demo videos in docs/videos are versioned
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+!docs/videos/*.mp4

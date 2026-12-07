@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  Fast DDS profile for the lad_qcar container: UDPv4 only, no shared memory.
+  The Quanser nodes run on the QCar host (Ubuntu 20.04 ROS 2 Humble build) and
+  this container runs Ubuntu 22.04 Humble; shared-memory transport between the
+  two can match on discovery and then deliver nothing. UDP over the host network
+  (docker run network host) always works, at the cost of one extra copy per
+  message inside the car.
+-->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+  <transport_descriptors>
+    <transport_descriptor>
+      <transport_id>lad_udp</transport_id>
+      <type>UDPv4</type>
+    </transport_descriptor>
+  </transport_descriptors>
+  <participant profile_name="lad_udp_only" is_default_profile="true">
+    <rtps>
+      <userTransports>
+        <transport_id>lad_udp</transport_id>
+      </userTransports>
+      <useBuiltinTransports>false</useBuiltinTransports>
+    </rtps>
+  </participant>
+</profiles>

@@ -1,0 +1,50 @@
+{
+  "nodes": [
+    {
+      "id": "vehicleInterface-1794000000018-lane_drive18",
+      "type": "vehicleInterface",
+      "position": {
+        "x": 200,
+        "y": 160
+      },
+      "data": {
+        "inputType": "vehicleInterface",
+        "nodeName": "vehicle_interface",
+        "cmdVelTopic": "/cmd_vel",
+        "stopTopics": "/obstacle/detected,/lane_localizer/lost",
+        "wheelbase": 0.26,
+        "maxAngular": 2,
+        "steerOffset": -0.115,
+        "timeout": 0.5,
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive/vehicle_interface.canvas"
+      }
+    },
+    {
+      "id": "toCode-1794000000019-lane_drive19",
+      "type": "toCode",
+      "position": {
+        "x": 900,
+        "y": 240
+      },
+      "data": {
+        "inCount": 1,
+        "preview": "#!/usr/bin/env python3\n# =============================================================================\n# 🧩 This file was generated from visual blocks!\n# You can edit it as text, but re-opening it will show the block editor.\n# =============================================================================\n#\n# Vehicle Interface — /steer_cmd + /speed_cmd → /cmd_vel\n# angular.z = v · tan(δ) / L   (L = 0.26 m)\n# Stop if any of: /obstacle/detected, /lane_localizer/lost is True,\n# or a command is older than 0.5 s.\n# QCar mode: also drives the real car — MotorCommands on /qcar2_motor_speed_cmd\n#   steering_angle = δ (clamped to ±max_steer) + steer_offset, motor_throttle = v (m/s)\n#   steer_offset (live) trims THIS car's steering — find it with the Steering\n#   Calibration block. It's published on /qcar2_steer_offset so the twin subtracts it.\n# =============================================================================\n\nimport math\nimport signal\nimport time\n\nimport rclpy\nfrom rclpy.executors import ExternalShutdownException\nfrom rclpy.node import Node\nfrom rclpy.signals import SignalHandlerOptions\nfrom rcl_interfaces.msg import SetParametersResult\nfrom geometry_msgs.msg import Twist\nfrom std_msgs.msg import Bool, Float32\nfrom qcar2_interfaces.msg import MotorCommands\n\n\ndef live_choice(*options):\n    \"\"\"Converter for string parameters that only accept a fixed set of values.\"\"\"\n    def conv(v):\n        if str(v) not in options:\n            raise ValueError(f\"must be one of {', '.join(options)}\")\n        return str(v)\n    return conv\n\n\ndef live_params(node, bindings):\n    \"\"\"Make `ros2 param set` (and the Params widget) retune a running node.\n\n    bindings: {param_name: (target, converter)} — the new value goes through\n    converter and is then written to the node attribute named by target (or\n    passed to target when it is a callable). Unlisted parameters are only read\n    at startup, so changing them is refused with a reason instead of silently\n    having no effect.\n    \"\"\"\n    def on_set(params):\n        staged = []\n        for p in params:\n            if p.name in bindings:\n                target, conv = bindings[p.name]\n                try:\n                    staged.append((p.name, target, conv(p.value)))\n                except (TypeError, ValueError) as e:\n                    return SetParametersResult(successful=False, reason=f'{p.name}: {e}')\n            elif p.name != 'use_sim_time' and not p.name.startswith('qos_overrides.'):\n                return SetParametersResult(\n                    successful=False,\n                    reason=f\"'{p.name}' is only read at startup - restart the node to apply it\")\n        for name, target, value in staged:\n            if callable(target):\n                target(value)\n            else:\n                setattr(node, target, value)\n            node.get_logger().info(f'[live param] {name} = {value}')\n        return SetParametersResult(successful=True)\n    return on_set\n\n\nclass VehicleInterface(Node):\n    def __init__(self):\n        super().__init__('vehicle_interface')\n\n        self.declare_parameter('steer_topic',   '/steer_cmd')\n        self.declare_parameter('speed_topic',   '/speed_cmd')\n        self.declare_parameter('cmd_vel_topic', '/cmd_vel')\n        self.declare_parameter('stop_topics',   '/obstacle/detected,/lane_localizer/lost')   # comma-separated Bool topics\n        self.declare_parameter('wheelbase',     0.26)   # m\n        self.declare_parameter('max_angular',   2.0)   # rad/s\n        self.declare_parameter('timeout',       0.5)      # s\n        self.declare_parameter('rate_hz',       20.0)\n        self.declare_parameter('motor_topic',   '/qcar2_motor_speed_cmd')   # the QCar's motor command topic\n        self.declare_parameter('max_steer',     0.5)      # rad, physical limit ≈ 0.5\n        self.declare_parameter('steer_offset',  -0.115)      # rad, added to the car's steering (calibration)\n        self.declare_parameter('offset_topic',  '/qcar2_steer_offset')\n\n        gp = lambda n: self.get_parameter(n).value\n        self._L, self._w_max, self._timeout = float(gp('wheelbase')), float(gp('max_angular')), float(gp('timeout'))\n        self._steer = self._speed = None          # (value, monotonic time)\n        self._stops = {}\n\n        self.create_subscription(Float32, gp('steer_topic'), lambda m: setattr(self, '_steer', (float(m.data), time.monotonic())), 10)\n        self.create_subscription(Float32, gp('speed_topic'), lambda m: setattr(self, '_speed', (float(m.data), time.monotonic())), 10)\n        for topic in [s.strip() for s in str(gp('stop_topics')).split(',') if s.strip()]:\n            self._stops[topic] = False\n            self.create_subscription(Bool, topic, lambda m, t=topic: self._stops.__setitem__(t, bool(m.data)), 10)\n        self._pub = self.create_publisher(Twist, gp('cmd_vel_topic'), 10)\n        self._max_steer = abs(float(gp('max_steer')))\n        self._steer_offset = float(gp('steer_offset'))\n        self._motor_pub = self.create_publisher(MotorCommands, gp('motor_topic'), 10)\n        self._offset_pub = self.create_publisher(Float32, gp('offset_topic'), 10)\n        self.create_timer(1.0 / max(1.0, float(gp('rate_hz'))), self._tick)\n        self._why = None\n\n        # Live tuning: `ros2 param set` / the Params widget update these in place.\n        self.add_on_set_parameters_callback(live_params(self, {\n            'wheelbase': ('_L', lambda v: max(float(v), 1e-3)),\n            'max_angular': ('_w_max', float),\n            'timeout': ('_timeout', float),\n            'max_steer': ('_max_steer', lambda v: abs(float(v))),\n            'steer_offset': ('_steer_offset', float),\n        }))\n\n    def _fresh(self, cmd):\n        return cmd is not None and time.monotonic() - cmd[1] < self._timeout\n\n    def _tick(self):\n        msg = Twist()\n        why = None\n        if any(self._stops.values()):\n            why = 'stop topic: ' + ', '.join(t for t, on in self._stops.items() if on)\n        elif not self._fresh(self._speed):\n            why = 'no fresh /speed_cmd'\n        elif not self._fresh(self._steer):\n            why = 'no fresh /steer_cmd'\n        v = delta = 0.0\n        if why is None:\n            v, delta = self._speed[0], self._steer[0]\n            msg.linear.x = v\n            msg.angular.z = max(-self._w_max, min(self._w_max, v * math.tan(delta) / self._L))\n        self._publish_motor(v, delta)\n        if why != self._why:\n            self._why = why\n            if why:\n                self.get_logger().warn(f'Holding the car: {why}')\n            else:\n                self.get_logger().info('Driving')\n        self._pub.publish(msg)\n\n    def _publish_motor(self, v, delta):\n        m = MotorCommands()\n        m.motor_names = ['steering_angle', 'motor_throttle']\n        # Clamp the intended steering, then trim it for this car's steering offset.\n        steer = max(-self._max_steer, min(self._max_steer, float(delta))) + self._steer_offset\n        m.values = [steer, float(v)]\n        self._motor_pub.publish(m)\n        self._offset_pub.publish(Float32(data=float(self._steer_offset)))\n\n\ndef _stop_signal(*_):\n    raise KeyboardInterrupt\n\n\ndef main(args=None):\n    # No rclpy signal handlers: rclpy's own SIGINT handler shuts ROS down BEFORE\n    # the finally block runs, so the stop command below could never be sent — and\n    # the car keeps its last command (the QCar's hardware node holds it). Ctrl+C\n    # and SIGTERM (launch / docker stop) both raise KeyboardInterrupt instead.\n    rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)\n    signal.signal(signal.SIGINT, _stop_signal)     # explicit: a background launch may start us with SIGINT ignored\n    signal.signal(signal.SIGTERM, _stop_signal)\n    node = VehicleInterface()\n    try:\n        rclpy.spin(node)\n    except (KeyboardInterrupt, ExternalShutdownException):\n        pass\n    except Exception:\n        if rclpy.ok():\n            raise   # a real error while driving — show it\n        # else: shutdown raced the executor; nothing to report\n    finally:\n        signal.signal(signal.SIGINT, signal.SIG_IGN)    # a second Ctrl+C mustn't skip the stop\n        signal.signal(signal.SIGTERM, signal.SIG_IGN)\n        if rclpy.ok():\n            for _ in range(3):           # leave the car stopped (3× in case one is lost)\n                node._pub.publish(Twist())\n                node._publish_motor(0.0, 0.0)\n                time.sleep(0.02)\n        node.destroy_node()\n        if rclpy.ok():\n            rclpy.shutdown()\n\n\nif __name__ == '__main__':\n    main()\n",
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive/vehicle_interface.canvas"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "vehicleInterface-1794000000018-lane_drive18",
+      "sourceHandle": "out",
+      "target": "toCode-1794000000019-lane_drive19",
+      "targetHandle": "in",
+      "type": "smoothstep",
+      "id": "xy-edge__vehicleInterface-1794000000018-lane_drive18out-toCode-1794000000019-lane_drive19in"
+    }
+  ]
+}

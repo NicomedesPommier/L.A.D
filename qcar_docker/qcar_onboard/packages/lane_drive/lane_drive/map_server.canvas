@@ -1,0 +1,52 @@
+{
+  "nodes": [
+    {
+      "id": "laneletMap-1794000000008-lane_drive8",
+      "type": "laneletMap",
+      "position": {
+        "x": 200,
+        "y": 160
+      },
+      "data": {
+        "inputType": "laneletMap",
+        "nodeName": "lanelet2_map_server",
+        "mapYaml": "sdcs_city",
+        "headingToleranceDeg": 60,
+        "maxSnapDistance": 0.6,
+        "pathStep": 0.05,
+        "goalTag": "sdcs_to",
+        "showLaneletIds": false,
+        "routeGoals": true,
+        "publishGrid": true,
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive/map_server.canvas"
+      }
+    },
+    {
+      "id": "toCode-1794000000009-lane_drive9",
+      "type": "toCode",
+      "position": {
+        "x": 900,
+        "y": 240
+      },
+      "data": {
+        "inCount": 1,
+        "preview": "#!/usr/bin/env python3\n# =============================================================================\n# 🧩 This file was generated from visual blocks!\n# You can edit it as text, but re-opening it will show the block editor.\n# =============================================================================\n#\n# Lanelet2 Map — open a map and plan routes on it\n# Map      : sdcs_city\n# Start    : /odom            (the car's pose)\n# Goal     : /goal_pose       (click 🎯 Set Goal in the simulator)\n#            /goal_node       (std_msgs/String, e.g. \"10\")\n# Route  → : /planned_path    (nav_msgs/Path — wire a follower to it)\n# Map    → : /lanelet_map/markers · /map (OccupancyGrid for Nav2)\n#\n# The map server itself is the lad_maps package (installed in the container):\n#   lad_maps/routing.py — lane matching + Lanelet2 routing, worth reading!\n# =============================================================================\n\nimport rclpy\nfrom lad_maps.lanelet2_map_server import Lanelet2MapServer\n\n# Launch-file / --ros-args parameters still override these.\nDEFAULTS = {\n    'map_yaml': 'sdcs_city',\n    'sim_ns': '',\n    'heading_tolerance_deg': 60.000,\n    'max_snap_distance': 0.600,\n    'path_step': 0.050,\n    'goal_tag': 'sdcs_to',\n    'show_lanelet_ids': False,\n    'route_goals': True,\n    'publish_grid': True,\n}\n\n\ndef main(args=None):\n    rclpy.init(args=args)\n    node = Lanelet2MapServer('lanelet2_map_server', defaults=DEFAULTS)\n    try:\n        rclpy.spin(node)\n    except KeyboardInterrupt:\n        pass\n    finally:\n        node.destroy_node()\n        if rclpy.ok():\n            rclpy.shutdown()\n\n\nif __name__ == '__main__':\n    main()\n",
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive/map_server.canvas"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "laneletMap-1794000000008-lane_drive8",
+      "sourceHandle": "out",
+      "target": "toCode-1794000000009-lane_drive9",
+      "targetHandle": "in",
+      "type": "smoothstep",
+      "id": "xy-edge__laneletMap-1794000000008-lane_drive8out-toCode-1794000000009-lane_drive9in"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "nodes": [
+    {
+      "id": "steeringController-1794000000012-lane_drive12",
+      "type": "steeringController",
+      "position": {
+        "x": 200,
+        "y": 160
+      },
+      "data": {
+        "inputType": "steeringController",
+        "nodeName": "steering_controller",
+        "algorithm": "pure_pursuit",
+        "maxSteer": 0.5,
+        "wheelbase": 0.26,
+        "stanleyK": 1.5,
+        "stanleySoft": 0.3,
+        "pidKp": 2,
+        "pidKi": 0,
+        "pidKd": 0.3,
+        "headingGain": 1,
+        "feedforward": true,
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive/steering.canvas"
+      }
+    },
+    {
+      "id": "toCode-1794000000013-lane_drive13",
+      "type": "toCode",
+      "position": {
+        "x": 900,
+        "y": 240
+      },
+      "data": {
+        "inCount": 1,
+        "preview": "#!/usr/bin/env python3\n# =============================================================================\n# 🧩 This file was generated from visual blocks!\n# You can edit it as text, but re-opening it will show the block editor.\n# =============================================================================\n#\n# Steering Controller — /tracking → /steer_cmd (steering angle, rad)\n# algorithm (live): pure_pursuit   ·   options: pure_pursuit | stanley | pid_cte\n# =============================================================================\n\nimport json\nimport math\nimport time\n\nimport rclpy\nfrom rclpy.executors import ExternalShutdownException\nfrom rclpy.node import Node\nfrom rcl_interfaces.msg import SetParametersResult\nfrom std_msgs.msg import Float32, String\n\n\ndef live_choice(*options):\n    \"\"\"Converter for string parameters that only accept a fixed set of values.\"\"\"\n    def conv(v):\n        if str(v) not in options:\n            raise ValueError(f\"must be one of {', '.join(options)}\")\n        return str(v)\n    return conv\n\n\ndef live_params(node, bindings):\n    \"\"\"Make `ros2 param set` (and the Params widget) retune a running node.\n\n    bindings: {param_name: (target, converter)} — the new value goes through\n    converter and is then written to the node attribute named by target (or\n    passed to target when it is a callable). Unlisted parameters are only read\n    at startup, so changing them is refused with a reason instead of silently\n    having no effect.\n    \"\"\"\n    def on_set(params):\n        staged = []\n        for p in params:\n            if p.name in bindings:\n                target, conv = bindings[p.name]\n                try:\n                    staged.append((p.name, target, conv(p.value)))\n                except (TypeError, ValueError) as e:\n                    return SetParametersResult(successful=False, reason=f'{p.name}: {e}')\n            elif p.name != 'use_sim_time' and not p.name.startswith('qos_overrides.'):\n                return SetParametersResult(\n                    successful=False,\n                    reason=f\"'{p.name}' is only read at startup - restart the node to apply it\")\n        for name, target, value in staged:\n            if callable(target):\n                target(value)\n            else:\n                setattr(node, target, value)\n            node.get_logger().info(f'[live param] {name} = {value}')\n        return SetParametersResult(successful=True)\n    return on_set\n\n\nclass SteeringController(Node):\n    def __init__(self):\n        super().__init__('steering_controller')\n\n        self.declare_parameter('algorithm',      'pure_pursuit')\n        self.declare_parameter('tracking_topic', '/tracking')\n        self.declare_parameter('steer_topic',    '/steer_cmd')\n        self.declare_parameter('wheelbase',      0.26)    # m\n        self.declare_parameter('max_steer',      0.5)      # rad\n        # stanley\n        self.declare_parameter('stanley_k',      1.5)\n        self.declare_parameter('stanley_soft',   0.3)   # m/s, avoids ÷0 at low speed\n        # pid_cte\n        self.declare_parameter('kp',             2.0)\n        self.declare_parameter('ki',             0.0)\n        self.declare_parameter('kd',             0.3)\n        self.declare_parameter('heading_gain',   1.0)\n        self.declare_parameter('feedforward',    True)       # add atan(L·κ)\n\n        gp = lambda n: self.get_parameter(n).value\n        self._algo = str(gp('algorithm'))\n        self._L, self._max = float(gp('wheelbase')), abs(float(gp('max_steer')))\n        self._k, self._soft = float(gp('stanley_k')), float(gp('stanley_soft'))\n        self._kp, self._ki, self._kd = float(gp('kp')), float(gp('ki')), float(gp('kd'))\n        self._kh, self._ff = float(gp('heading_gain')), bool(gp('feedforward'))\n\n        self._pub = self.create_publisher(Float32, gp('steer_topic'), 10)\n        self.create_subscription(String, gp('tracking_topic'), self._tracking_cb, 10)\n        self._ei, self._e_prev, self._t_prev = 0.0, None, None\n\n        # Live tuning: `ros2 param set` / the Params widget update these in place.\n        self.add_on_set_parameters_callback(live_params(self, {\n            'algorithm': (lambda v: self._switch(v), live_choice('pure_pursuit', 'stanley', 'pid_cte')),\n            'wheelbase': ('_L', float),\n            'max_steer': ('_max', lambda v: abs(float(v))),\n            'stanley_k': ('_k', float),\n            'stanley_soft': ('_soft', float),\n            'kp': ('_kp', float),\n            'ki': ('_ki', float),\n            'kd': ('_kd', float),\n            'heading_gain': ('_kh', float),\n            'feedforward': ('_ff', bool),\n        }))\n        self.get_logger().info(f'Steering: {self._algo}')\n\n    def _switch(self, algo):\n        self._algo = algo\n        self._ei, self._e_prev = 0.0, None     # fresh integrator for the new law\n        self.get_logger().info(f'Steering algorithm → {algo}')\n\n    # ── steering laws ─────────────────────────────────────────────────────────\n    def pure_pursuit(self, tr):\n        la = tr['lookahead']\n        alpha = math.atan2(la['y_car'], la['x_car'])\n        return math.atan2(2.0 * self._L * math.sin(alpha), max(la['distance'], 1e-3))\n\n    def stanley(self, tr):\n        return tr['heading_error'] - math.atan2(self._k * tr['cte_front'], self._soft + abs(tr['v']))\n\n    def pid_cte(self, tr):\n        now = time.monotonic()\n        e = tr['cte']\n        dt = 0.05 if self._t_prev is None else max(1e-3, now - self._t_prev)\n        self._ei = max(-1.0, min(1.0, self._ei + e * dt))\n        de = 0.0 if self._e_prev is None else (e - self._e_prev) / dt\n        self._e_prev, self._t_prev = e, now\n        ff = math.atan(self._L * tr['curvature']) if self._ff else 0.0\n        return ff + self._kh * tr['heading_error'] - (self._kp * e + self._ki * self._ei + self._kd * de)\n\n    def _tracking_cb(self, msg):\n        try:\n            tr = json.loads(msg.data)\n        except ValueError:\n            return\n        delta = 0.0 if tr.get('goal_reached') else getattr(self, self._algo)(tr)\n        if tr.get('direction', 1) < 0:\n            delta = -delta\n        delta = max(-self._max, min(self._max, delta))\n        self._pub.publish(Float32(data=float(delta)))\n\n\ndef main(args=None):\n    rclpy.init(args=args)\n    node = SteeringController()\n    try:\n        rclpy.spin(node)\n    except (KeyboardInterrupt, ExternalShutdownException):   # Ctrl+C or SIGTERM (launch / docker stop)\n        pass\n    except Exception:\n        if rclpy.ok():\n            raise   # a real error while driving — show it\n        # else: SIGTERM raced the executor during shutdown; nothing to report\n    finally:\n        node.destroy_node()\n        if rclpy.ok():\n            rclpy.shutdown()\n\n\nif __name__ == '__main__':\n    main()\n",
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive/steering.canvas"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "steeringController-1794000000012-lane_drive12",
+      "sourceHandle": "out",
+      "target": "toCode-1794000000013-lane_drive13",
+      "targetHandle": "in",
+      "type": "smoothstep",
+      "id": "xy-edge__steeringController-1794000000012-lane_drive12out-toCode-1794000000013-lane_drive13in"
+    }
+  ]
+}

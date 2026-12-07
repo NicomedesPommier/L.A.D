@@ -1,0 +1,308 @@
+{
+  "nodes": [
+    {
+      "id": "qcarOdometry-1794000000300-lane_drive300",
+      "type": "qcarOdometry",
+      "position": {
+        "x": 0,
+        "y": 1250
+      },
+      "data": {
+        "inputType": "qcarOdometry",
+        "nodeName": "qcar_odometry",
+        "odomTopic": "/odom_raw",
+        "yawSource": "gyro",
+        "biasCalibS": 2,
+        "gyroBias": 0.011,
+        "speedScale": 1.233,
+        "initX": -1.397,
+        "initY": -2.135,
+        "initYaw": -0.733,
+        "wheelbase": 0.26,
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive_overview.canvas"
+      }
+    },
+    {
+      "id": "surroundBev-1794000000301-lane_drive301",
+      "type": "surroundBev",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "inputType": "surroundBev",
+        "nodeName": "surround_bev",
+        "frontTopic": "/camera/csi_front/compressed",
+        "rightTopic": "/camera/csi_right/compressed",
+        "backTopic": "/camera/csi_back/compressed",
+        "leftTopic": "/camera/csi_left/compressed",
+        "outputTopic": "/bev/image",
+        "rateHz": 10,
+        "pxPerM": 150,
+        "forward": 1,
+        "back": 0.8,
+        "side": 0.6,
+        "cameraModel": "fisheye",
+        "intrinsics": "318.86, 312.14, 401.34, 201.5",
+        "calibWidth": 820,
+        "distortion": "0, 0, 0, 0",
+        "camHeight": 0.093,
+        "pitchDeg": 0,
+        "poseFront": "0.192, 0.0, 0, -2.6",
+        "poseRight": "0.129, -0.068, -90",
+        "poseBack": "-0.167, 0.0, 180",
+        "poseLeft": "0.128, 0.052, 90",
+        "maxRange": 0.9,
+        "refLaneWidth": 0.266,
+        "decodeScale": 2,
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive_overview.canvas"
+      }
+    },
+    {
+      "id": "bevLane-1794000000302-lane_drive302",
+      "type": "bevLane",
+      "position": {
+        "x": 750,
+        "y": 0
+      },
+      "data": {
+        "inputType": "bevLane",
+        "nodeName": "bev_lane",
+        "bevTopic": "/bev/image",
+        "obsTopic": "/lane_obs",
+        "imageTopic": "/bev_lane/image",
+        "colours": "white+yellow",
+        "laneWidth": 0.266,
+        "tophatMin": 35,
+        "lineMaxW": 0.06,
+        "brightMin": 140,
+        "satMax": 70,
+        "darkMax": 110,
+        "kerbMinArea": 0.02,
+        "yellowHMin": 15,
+        "yellowHMax": 45,
+        "yellowSMin": 35,
+        "yellowVMin": 90,
+        "xMin": -0.6,
+        "xMax": 0.8,
+        "search": 0.07,
+        "widthTol": 0.05,
+        "maxJump": 0.06,
+        "minBands": 5,
+        "kerbs": true,
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive_overview.canvas"
+      }
+    },
+    {
+      "id": "laneLocalizer-1794000000303-lane_drive303",
+      "type": "laneLocalizer",
+      "position": {
+        "x": 1500,
+        "y": 900
+      },
+      "data": {
+        "inputType": "laneLocalizer",
+        "nodeName": "lane_localizer",
+        "odomInTopic": "/odom_raw",
+        "odomOutTopic": "/odom_est",
+        "obsTopic": "/lane_obs",
+        "pathTopic": "/planned_path",
+        "enabled": true,
+        "gainLateral": 0.3,
+        "gainHeading": 0.2,
+        "gateLateral": 0.1,
+        "gateHeadingDeg": 20,
+        "minQuality": 0.4,
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive_overview.canvas"
+      }
+    },
+    {
+      "id": "laneletMap-1794000000304-lane_drive304",
+      "type": "laneletMap",
+      "position": {
+        "x": 0,
+        "y": 1900
+      },
+      "data": {
+        "inputType": "laneletMap",
+        "nodeName": "lanelet2_map_server",
+        "mapYaml": "sdcs_city",
+        "headingToleranceDeg": 60,
+        "maxSnapDistance": 0.6,
+        "pathStep": 0.05,
+        "goalTag": "sdcs_to",
+        "showLaneletIds": false,
+        "routeGoals": true,
+        "publishGrid": true,
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive_overview.canvas"
+      }
+    },
+    {
+      "id": "routeTracker-1794000000305-lane_drive305",
+      "type": "routeTracker",
+      "position": {
+        "x": 2250,
+        "y": 900
+      },
+      "data": {
+        "inputType": "routeTracker",
+        "nodeName": "route_tracker",
+        "pathTopic": "/planned_path",
+        "odomTopic": "/odom_est",
+        "trackingTopic": "/tracking",
+        "lookaheadMin": 0.35,
+        "lookaheadGain": 0.6,
+        "wheelbase": 0.26,
+        "goalTolerance": 0.15,
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive_overview.canvas"
+      }
+    },
+    {
+      "id": "steeringController-1794000000306-lane_drive306",
+      "type": "steeringController",
+      "position": {
+        "x": 3000,
+        "y": 500
+      },
+      "data": {
+        "inputType": "steeringController",
+        "nodeName": "steering_controller",
+        "algorithm": "pure_pursuit",
+        "maxSteer": 0.5,
+        "wheelbase": 0.26,
+        "stanleyK": 1.5,
+        "stanleySoft": 0.3,
+        "pidKp": 2,
+        "pidKi": 0,
+        "pidKd": 0.3,
+        "headingGain": 1,
+        "feedforward": true,
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive_overview.canvas"
+      }
+    },
+    {
+      "id": "speedReference-1794000000307-lane_drive307",
+      "type": "speedReference",
+      "position": {
+        "x": 3000,
+        "y": 1300
+      },
+      "data": {
+        "inputType": "speedReference",
+        "nodeName": "speed_reference",
+        "source": "fixed",
+        "vRef": 0.2,
+        "refTopic": "/v_ref",
+        "obeySpeedLimits": true,
+        "curveLatAccel": 0.6,
+        "brakeDecel": 0.5,
+        "lightSource": "ground_truth",
+        "detectorTopic": "/traffic_light/state",
+        "stopSignWait": 1,
+        "stopAtGoal": true,
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive_overview.canvas"
+      }
+    },
+    {
+      "id": "speedController-1794000000308-lane_drive308",
+      "type": "speedController",
+      "position": {
+        "x": 3750,
+        "y": 1300
+      },
+      "data": {
+        "inputType": "speedController",
+        "nodeName": "speed_controller",
+        "odomTopic": "/odom_est",
+        "algorithm": "pid",
+        "kp": 0.4,
+        "ki": 0.3,
+        "kd": 0,
+        "vMax": 0.5,
+        "maxAccel": 0.8,
+        "maxDecel": 1.5,
+        "capAtRef": true,
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive_overview.canvas"
+      }
+    },
+    {
+      "id": "vehicleInterface-1794000000309-lane_drive309",
+      "type": "vehicleInterface",
+      "position": {
+        "x": 4500,
+        "y": 900
+      },
+      "data": {
+        "inputType": "vehicleInterface",
+        "nodeName": "vehicle_interface",
+        "cmdVelTopic": "/cmd_vel",
+        "stopTopics": "/obstacle/detected,/lane_localizer/lost",
+        "wheelbase": 0.26,
+        "maxAngular": 2,
+        "steerOffset": -0.115,
+        "timeout": 0.5,
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive_overview.canvas"
+      }
+    },
+    {
+      "id": "bevCalibration-1794000000310-lane_drive310",
+      "type": "bevCalibration",
+      "position": {
+        "x": 0,
+        "y": -900
+      },
+      "data": {
+        "inputType": "bevCalibration",
+        "nodeName": "bev_calibration",
+        "bevNode": "surround_bev",
+        "laneNode": "bev_lane",
+        "obsTopic": "/lane_obs",
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive_overview.canvas"
+      }
+    },
+    {
+      "id": "obstacleDetector-1795600000003-od3",
+      "type": "obstacleDetector",
+      "position": {
+        "x": 3750,
+        "y": 300
+      },
+      "data": {
+        "inputType": "obstacleDetector",
+        "nodeName": "obstacle_detector",
+        "scanTopic": "/scan",
+        "sector": "front",
+        "threshold": 0.35,
+        "halfWidthDeg": 20,
+        "outputTopic": "/obstacle/distance",
+        "detectedTopic": "/obstacle/detected",
+        "canvasId": "3cd05cb6-af18-4d1f-95ee-5797da829d40",
+        "isQCarMode": true,
+        "currentFile": "src/lane_drive/lane_drive_overview.canvas"
+      }
+    }
+  ],
+  "edges": []
+}
