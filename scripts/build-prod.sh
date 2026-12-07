@@ -8,6 +8,7 @@
 # `npm run build` bakes in the direct ports, which works on localhost but breaks
 # the terminal WebSocket and the simulator over the tunnel. This wrapper bakes the
 # flag in and then verifies the bundle actually came out same-origin.
+# make this
 #
 # Usage (from anywhere):  ./scripts/build-prod.sh
 # Then serve AVEDU/avedu/build/ behind Caddy (deploy/Caddyfile) — see docs/DEPLOYMENT.md.
